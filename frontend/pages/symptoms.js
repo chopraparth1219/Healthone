@@ -17,9 +17,10 @@ export default function Symptoms() {
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-  // --- Start Recording ---
+   // --- Start Recording ---
   const startRecording = async () => {
     try {
+      // Request microphone permission
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream);
       audioChunksRef.current = [];
@@ -33,29 +34,34 @@ export default function Symptoms() {
       mediaRecorderRef.current.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/wav" });
         setIsTranscribing(true);
+        
         try {
           const text = await transcribeAudio(audioBlob);
           setSymptoms((prev) => (prev ? prev + " " + text : text));
         } catch (error) {
-          console.error("Transcription failed:", error);
-          alert("Failed to transcribe audio. Please try typing instead.");
+          console.error("Transcription error:", error);
+          alert("Transcription failed. The model might still be downloading. Check the console.");
+        } finally {
+          setIsTranscribing(false);
+          // Ensure stream is stopped
+          stream.getTracks().forEach((track) => track.stop());
         }
-        setIsTranscribing(false);
       };
 
       mediaRecorderRef.current.start();
       setIsRecording(true);
     } catch (err) {
-      alert("Microphone access denied or not available.");
+      console.error("Mic error:", err);
+      alert("Microphone access denied or not found.");
+      setIsRecording(false); // Reset UI if it fails
     }
   };
 
   // --- Stop Recording ---
   const stopRecording = () => {
-    if (mediaRecorderRef.current) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
-      mediaRecorderRef.current.stream.getTracks().forEach((track) => track.stop());
     }
   };
 
