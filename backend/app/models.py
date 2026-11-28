@@ -5,7 +5,10 @@ from .database import Base
 class SymptomQuery(Base):
     __tablename__ = "symptom_queries"
     id = Column(Integer, primary_key=True, index=True)
+    abha_id = Column(String, nullable=True) # NEW: Stores ABHA ID
+    patient_name = Column(String, default="Unknown Patient")
     symptoms = Column(Text, nullable=False)
+    risk_color = Column(String, default="GREEN")
     ai_response = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 

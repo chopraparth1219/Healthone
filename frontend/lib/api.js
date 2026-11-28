@@ -5,6 +5,6 @@ const API = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
 });
 
-export const checkSymptoms = (symptoms) =>
-  API.post("/api/symptoms/check", { symptoms });
+export const checkSymptoms = (abhaId, symptoms) =>
+  API.post("/api/symptoms/check", { abha_id: abhaId, symptoms });
 // ... (rest of the code)

@@ -2,11 +2,15 @@ from pydantic import BaseModel
 from datetime import datetime
 
 class SymptomInput(BaseModel):
+    abha_id: str = "" # NEW: Optional ABHA ID
     symptoms: str
 
 class SymptomResponse(BaseModel):
     id: int
+    abha_id: str
+    patient_name: str
     symptoms: str
+    risk_color: str
     ai_response: str
     created_at: datetime
     class Config:
