@@ -28,16 +28,16 @@ def check_symptoms(payload: schemas.SymptomInput, db: Session = Depends(get_db))
     english_ai_text = ai_service.check_symptoms(english_symptoms)
     risk = calculate_risk_color(english_symptoms) 
 
-    # 3. Translate AI Assessment back to the user's language
+    # 3. Translate AI Assessment BACK to the user's language
     localized_ai_text = translation_service.translate_from_english(english_ai_text, payload.source_language)
     
     # 4. Save to Database
     record = models.SymptomQuery(
         abha_id=payload.abha_id,
         patient_name="ASHA Patient",
-        symptoms=payload.symptoms, # Save original language
+        symptoms=payload.symptoms, 
         risk_color=risk, 
-        ai_response=localized_ai_text # Save localized version so Doctor Dashboard shows it too
+        ai_response=localized_ai_text # Save the localized report
     )
     db.add(record)
     db.commit()

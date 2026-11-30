@@ -1,15 +1,17 @@
 import { pipeline, env } from '@xenova/transformers';
 
-// Disable browser cache to fix Next.js 'self is not defined' error
-env.userBrowserCache = false;
+// Crucial fixes for Next.js & Vercel
+env.allowRemoteModels = true; 
+env.useBrowserCache = false; 
 
-// Force models to load from the same origin (cached by the PWA service worker)
-env.allowRemoteModels = true;
+// Force single-thread to avoid Vercel COOP/COEP header issues
+if (env.backends.onnx.wasm) {
+  env.backends.onnx.wasm.numThreads = 1; 
+}
 
 class SpeechRecognizer {
   static task = 'automatic-speech-recognition';
-  // REMOVED '.en' - This makes it multilingual (Hindi, Marathi, English, etc.)
-  static model = 'Xenova/whisper-tiny'; 
+  static model = 'Xenova/whisper-tiny';
   static instance = null;
 
   static async getInstance(progress_callback = null) {
@@ -20,20 +22,19 @@ class SpeechRecognizer {
   }
 }
 
-export async function transcribeAudio(audioBlob) {
+// Accept the language code (hi, mr, etc.)
+export async function transcribeAudio(audioBlob, language = 'en') {
   const transcriber = await SpeechRecognizer.getInstance();
   
   const arrayBuffer = await audioBlob.arrayBuffer();
   const audioContext = new (window.AudioContext || window.webkitAudioContext)();
   const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-  
-  // Whisper expects 16kHz audio
   const audioData = audioBuffer.getChannelData(0);
 
-  // Run the model. It will auto-detect the language.
+  // Pass the language to Whisper
   const output = await transcriber(audioData, {
-    chunk_length_s: 30,
-    stride_length_s: 5,
+    language: language, 
+    task: 'transcribe',
   });
   
   return output.text;

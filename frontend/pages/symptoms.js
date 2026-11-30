@@ -19,7 +19,7 @@ export default function Symptoms() {
   const audioChunksRef = useRef([]);
 
   // --- Start Recording ---
-  const startRecording = async () => {
+    const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream);
@@ -35,7 +35,8 @@ export default function Symptoms() {
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/wav" });
         setIsTranscribing(true);
         try {
-          const text = await transcribeAudio(audioBlob);
+          // PASS THE SELECTED LANGUAGE HERE
+          const text = await transcribeAudio(audioBlob, language);
           setSymptoms((prev) => (prev ? prev + " " + text : text));
         } catch (error) {
           console.error("Transcription failed:", error);
