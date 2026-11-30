@@ -4,7 +4,7 @@ import { pipeline, env } from '@xenova/transformers';
 env.userBrowserCache = false;
 
 // Force models to load from the same origin (cached by the PWA service worker)
-env.allowRemoteModels = false;
+env.allowRemoteModels = true;
 
 class SpeechRecognizer {
   static task = 'automatic-speech-recognition';
