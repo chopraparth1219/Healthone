@@ -79,3 +79,28 @@ def translate_to_english(text: str, source_language: str = "hi") -> str:
         # 2. Fallback to Groq if Bhashini keys are missing
         print("⚠️ Bhashini keys missing. Using Groq fallback for translation...")
         return translate_with_groq(text, source_language)
+
+def translate_from_english(text: str, target_language: str) -> str:
+    """Translates English text back to the target regional language using Groq."""
+    if target_language == "en":
+        return text
+
+    lang_map = {"hi": "Hindi", "mr": "Marathi", "bn": "Bengali", "ta": "Tamil", "te": "Telugu"}
+    lang_name = lang_map.get(target_language, "Hindi")
+    
+    prompt = f"""
+    Translate the following English medical assessment into {lang_name}.
+    Keep the formatting clean and easy to read. Do not add any extra explanations.
+    
+    Text: {text}
+    """
+    try:
+        chat = groq_client.chat.completions.create(
+            messages=[{"role": "user", "content": prompt}],
+            model="openai/gpt-oss-120b", 
+            temperature=0.2,
+        )
+        return chat.choices[0].message.content.strip()
+    except Exception as e:
+        print(f"Reverse translation failed: {e}")
+        return text # Fallback to English if translation fails

@@ -2,25 +2,25 @@ import { useState, useRef } from "react";
 import { checkSymptoms } from "../lib/api";
 import { transcribeAudio } from "../lib/speech";
 import { db } from "../lib/db";
-import { encryptData } from "../lib/crypto"; // Phase 8: Import encryption
+import { encryptData } from "../lib/crypto"; 
 import Navbar from "../components/Navbar";
 
 export default function Symptoms() {
   const [abhaId, setAbhaId] = useState(""); 
+  const [language, setLanguage] = useState("hi"); // Default to Hindi
   const [symptoms, setSymptoms] = useState("");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
   
-  // Audio recording states (Phase 2)
+  // Audio recording states
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
 
-   // --- Start Recording ---
+  // --- Start Recording ---
   const startRecording = async () => {
     try {
-      // Request microphone permission
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream);
       audioChunksRef.current = [];
@@ -34,16 +34,14 @@ export default function Symptoms() {
       mediaRecorderRef.current.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: "audio/wav" });
         setIsTranscribing(true);
-        
         try {
           const text = await transcribeAudio(audioBlob);
           setSymptoms((prev) => (prev ? prev + " " + text : text));
         } catch (error) {
-          console.error("Transcription error:", error);
-          alert("Transcription failed. The model might still be downloading. Check the console.");
+          console.error("Transcription failed:", error);
+          alert("Failed to transcribe audio. Please try typing instead.");
         } finally {
           setIsTranscribing(false);
-          // Ensure stream is stopped
           stream.getTracks().forEach((track) => track.stop());
         }
       };
@@ -51,9 +49,8 @@ export default function Symptoms() {
       mediaRecorderRef.current.start();
       setIsRecording(true);
     } catch (err) {
-      console.error("Mic error:", err);
-      alert("Microphone access denied or not found.");
-      setIsRecording(false); // Reset UI if it fails
+      alert("Microphone access denied or not available.");
+      setIsRecording(false);
     }
   };
 
@@ -65,16 +62,17 @@ export default function Symptoms() {
     }
   };
 
-  // --- Submit to Backend (With Offline Encryption) ---
+  // --- Submit to Backend ---
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setResult("");
 
     if (navigator.onLine) {
-      // 1. User is ONLINE: Send directly to FastAPI
+      // 1. ONLINE: Send to FastAPI
       try {
-        const res = await checkSymptoms(abhaId, symptoms);
+        // Pass the language along with ABHA and symptoms
+        const res = await checkSymptoms(abhaId, symptoms, language);
         setResult(res.data.ai_response);
         setSymptoms("");
         setAbhaId("");
@@ -83,12 +81,13 @@ export default function Symptoms() {
         alert("Error: " + errorMessage);
       }
     } else {
-      // 2. User is OFFLINE: Encrypt and save to IndexedDB
+      // 2. OFFLINE: Encrypt and save
       try {
         await db.pendingTriage.add({
-          abha_id: encryptData(abhaId),           // Phase 8: Encrypted
+          abha_id: encryptData(abhaId),           
           patientName: "Unknown Patient",
-          transcribedText: encryptData(symptoms), // Phase 8: Encrypted
+          transcribedText: encryptData(symptoms), 
+          language: language, // <-- Save language for offline sync
           timestamp: new Date(),
           synced: 0, 
         });
@@ -113,7 +112,24 @@ export default function Symptoms() {
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
           <form onSubmit={handleSubmit}>
             
-            {/* ABHA ID Input (Phase 7) */}
+            {/* Language Selection Dropdown */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Select Language</label>
+              <select
+                className="w-full border border-gray-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+              >
+                <option value="hi">Hindi (हिंदी)</option>
+                <option value="mr">Marathi (मराठी)</option>
+                <option value="bn">Bengali (বাংলা)</option>
+                <option value="ta">Tamil (தமிழ்)</option>
+                <option value="te">Telugu (తెలుగు)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+
+            {/* ABHA ID Input */}
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 ABHA ID (Optional)
@@ -125,20 +141,19 @@ export default function Symptoms() {
                 value={abhaId}
                 onChange={(e) => setAbhaId(e.target.value)}
               />
-              <p className="text-xs text-gray-500 mt-1">Enter a 14-digit ABHA number to link this triage to your health record.</p>
             </div>
 
             <label className="block text-sm font-medium text-gray-700 mb-2">How are you feeling?</label>
             
             <textarea
               className="w-full border border-gray-300 rounded-xl p-4 h-32 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none mb-4"
-              placeholder="e.g., I have had a throbbing headache..."
+              placeholder="e.g., मुझे सीने में दर्द है..."
               value={symptoms}
               onChange={(e) => setSymptoms(e.target.value)}
               required
             />
 
-            {/* Push to Talk UI (Phase 2) */}
+            {/* Push to Talk UI */}
             <div className="flex items-center gap-4 mb-6">
               {!isRecording ? (
                 <button

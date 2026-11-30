@@ -3,13 +3,14 @@ import Head from 'next/head';
 import { useEffect } from 'react';
 import { db } from '../lib/db';
 import { checkSymptoms } from '../lib/api';
-import { decryptData } from '../lib/crypto'; // Phase 8: Import decryption
+import { decryptData } from '../lib/crypto';
 
 export default function App({ Component, pageProps }) {
 
   useEffect(() => {
-    // --- Background Sync Logic (Phase 3 & 8) ---
+    // --- Background Sync Logic (Offline to Online) ---
     const syncOfflineData = async () => {
+      // Don't try to sync if we don't have internet
       if (!navigator.onLine) return;
 
       try {
@@ -22,18 +23,20 @@ export default function App({ Component, pageProps }) {
 
         for (const record of pendingRecords) {
           try {
-            // Decrypt the data before sending it to the server
+            // 1. Decrypt the data
             const rawSymptoms = decryptData(record.transcribedText);
             const rawAbha = decryptData(record.abha_id);
+            const savedLanguage = record.language || "en"; // Retrieve saved language
             
-            // Send to FastAPI
-            await checkSymptoms(rawAbha, rawSymptoms);
+            // 2. Send to FastAPI backend
+            await checkSymptoms(rawAbha, rawSymptoms, savedLanguage);
             
-            // Mark as synced (1) in IndexedDB
+            // 3. Mark as synced (1) in IndexedDB so it doesn't send again
             await db.pendingTriage.update(record.id, { synced: 1 });
             console.log(`Successfully synced record ${record.id}`);
           } catch (error) {
             console.error(`Failed to sync record ${record.id}:`, error);
+            // It will remain synced: 0 and try again next time
           }
         }
       } catch (err) {
@@ -41,19 +44,26 @@ export default function App({ Component, pageProps }) {
       }
     };
 
+    // Listen for the 'online' event (when phone regains connection)
     window.addEventListener('online', syncOfflineData);
-    syncOfflineData(); // Try to sync on load
 
+    // Also try to sync on initial app load (in case they closed the browser offline)
+    syncOfflineData();
+
+    // Cleanup listener when app unmounts
     return () => window.removeEventListener('online', syncOfflineData);
   }, []);
 
   return (
     <>
-      {/* Phase 1: PWA Manifest */}
+      {/* PWA Manifest and Theme Color */}
       <Head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2563eb" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
+      
+      {/* Render the current page */}
       <Component {...pageProps} />
     </>
   );

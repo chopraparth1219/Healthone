@@ -2,8 +2,9 @@ from pydantic import BaseModel
 from datetime import datetime
 
 class SymptomInput(BaseModel):
-    abha_id: str = "" # NEW: Optional ABHA ID
+    abha_id: str = ""
     symptoms: str
+    source_language: str = "en" # NEW: Defaults to English, but frontend will send 'hi', 'mr', etc.
 
 class SymptomResponse(BaseModel):
     id: int

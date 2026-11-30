@@ -6,8 +6,8 @@ const API = axios.create({
 });
 
 // 1. Symptom Checker (Updated for ABHA)
-export const checkSymptoms = (abhaId, symptoms) =>
-  API.post("/api/symptoms/check", { abha_id: abhaId, symptoms });
+export const checkSymptoms = (abhaId, symptoms, sourceLanguage = "en") =>
+  API.post("/api/symptoms/check", { abha_id: abhaId, symptoms, source_language: sourceLanguage });
 
 // 2. Report Summarizer
 export const summarizeReport = (formData) =>

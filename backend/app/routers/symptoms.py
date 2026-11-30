@@ -16,26 +16,28 @@ def calculate_risk_color(symptoms: str):
 
 @router.post("/check", response_model=schemas.SymptomResponse)
 def check_symptoms(payload: schemas.SymptomInput, db: Session = Depends(get_db)):
-    # 1. Verify ABHA ID
     if payload.abha_id:
         verification = abha_service.mock_abdm_api_call(payload.abha_id)
         if verification["status"] == "FAILED":
             raise HTTPException(status_code=400, detail=verification["message"])
 
-    # 2. Translate to English (Using Bhashini or Groq fallback)
-    english_symptoms = translation_service.translate_to_english(payload.symptoms, source_language="hi")
+    # 1. Translate User Input to English
+    english_symptoms = translation_service.translate_to_english(payload.symptoms, payload.source_language)
 
-    # 3. AI Assessment & Risk Color
-    ai_text = ai_service.check_symptoms(english_symptoms)
+    # 2. Get AI Assessment in English
+    english_ai_text = ai_service.check_symptoms(english_symptoms)
     risk = calculate_risk_color(english_symptoms) 
+
+    # 3. Translate AI Assessment back to the user's language
+    localized_ai_text = translation_service.translate_from_english(english_ai_text, payload.source_language)
     
     # 4. Save to Database
     record = models.SymptomQuery(
         abha_id=payload.abha_id,
         patient_name="ASHA Patient",
-        symptoms=payload.symptoms, # Save original language for the doctor
+        symptoms=payload.symptoms, # Save original language
         risk_color=risk, 
-        ai_response=ai_text
+        ai_response=localized_ai_text # Save localized version so Doctor Dashboard shows it too
     )
     db.add(record)
     db.commit()
